@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="de" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KI-News Live-Feed</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f5f5f7;
+            color: #1d1d1f;
+        }
+
+        .apple-glass {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+        }
+
+        .apple-glass:hover {
+            box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.06), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
+            border-color: rgba(203, 213, 225, 0.8);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .news-item {
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, #e5e5ea 25%, #f2f2f7 50%, #e5e5ea 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.4s infinite;
+        }
+
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+    <header class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200/70 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-slate-900 text-white rounded-xl shadow-sm">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/>
+                    </svg>
+                </div>
+                <span class="text-xl font-bold tracking-tight text-slate-900">KI-News Live</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button id="refreshBtn" onclick="loadAllFeeds()" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-sm font-medium transition-all duration-200 border border-slate-200/60 active:scale-95">
+                    <svg id="refreshIcon" class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span>Aktualisieren</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Hero Title Section -->
+        <div class="text-center max-w-3xl mx-auto mb-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-200/60 border border-slate-300/50 text-slate-700 text-xs font-semibold mb-4 shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                Echtzeit-Aggregator
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight mb-3">
+                Neueste Entwicklungen aus der KI-Welt
+            </h1>
+            <p class="text-slate-500 text-sm sm:text-base leading-relaxed">
+                Automatisch zusammengefasste Schlagzeilen und Artikel direkt aus führenden Tech- & KI-RSS-Feeds.
+            </p>
+        </div>
+
+        <!-- Filter and Search Controls -->
+        <div class="apple-glass rounded-2xl p-4 sm:p-5 mb-8">
+            <div class="flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center">
+                
+                <!-- Search Box -->
+                <div class="relative flex-grow max-w-md">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <input type="text" id="searchInput" oninput="filterNews()" placeholder="Artikel oder Stichwort suchen..." class="w-full pl-10 pr-4 py-2 bg-white/80 border border-slate-200/80 focus:border-slate-400 focus:bg-white rounded-xl text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300/50 transition-all">
+                </div>
+
+                <!-- Feed Source Filter Buttons -->
+                <div class="flex flex-wrap items-center gap-1.5" id="sourceFilters">
+                    <button onclick="setSourceFilter('all')" data-source="all" class="source-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition-all shadow-sm">
+                        Alle Quellen
+                    </button>
+                    <!-- Generated dynamically -->
+                </div>
+
+                <!-- Stats indicator -->
+                <div class="text-xs text-slate-500 font-medium self-end md:self-center shrink-0">
+                    Anzeige: <span id="articleCount" class="text-slate-900 font-bold">0</span> Artikel
+                </div>
+            </div>
+        </div>
+
+        <div id="news-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Skeletons render here initially -->
+        </div>
+
+    </main>
+
+    <footer class="mt-auto border-t border-slate-200/80 bg-white/50 backdrop-blur-md py-8 text-slate-500 text-xs text-center">
+        <div class="max-w-7xl mx-auto px-4">
+            <p>© 2026 KI-News Hub. Alle Feeds werden direkt von ihren jeweiligen Herausgebern bereitgestellt.</p>
+        </div>
+    </footer>
+
+    <!-- Scroll To Top Button -->
+    <button id="scrollTopBtn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="hidden fixed bottom-6 right-6 p-3 rounded-2xl bg-white text-slate-800 border border-slate-200 shadow-lg hover:bg-slate-50 focus:outline-none transition-all duration-300 z-50 hover:scale-105 active:scale-95">
+        <svg class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+        </svg>
+    </button>
+
+    <script>
+        const feedSources = [
+            { 
+                name: "The Decoder", 
+                urls: ["https://the-decoder.de/feed/"], 
+                color: "bg-purple-50 text-purple-700 border-purple-200/80" 
+            },
+            { 
+                name: "Heise AI", 
+                urls: ["https://www.heise.de/rss/heise-atom.xml", "https://www.heise.de/thema/Kuenstliche-Intelligenz/rss.xml"], 
+                color: "bg-emerald-50 text-emerald-700 border-emerald-200/80" 
+            },
+            { 
+                name: "Google News KI", 
+                urls: ["https://news.google.com/rss/search?q=k%C3%BCnstliche+intelligenz&hl=de&gl=DE&ceid=DE:de"], 
+                color: "bg-blue-50 text-blue-700 border-blue-200/80" 
+            },
+            { 
+                name: "t3n KI", 
+                urls: [
+                    "https://t3n.de/tag/kuenstliche-intelligenz/feed/",
+                    "https://t3n.de/tag/ki/feed/",
+                    "https://t3n.de/rss.xml"
+                ], 
+                color: "bg-amber-50 text-amber-800 border-amber-200/80" 
+            }
+        ];
+
+        let rawNewsItems = [];
+        let currentFilterSource = 'all';
+        const CACHE_KEY = 'ki_news_cache_v3';
+
+        function truncateText(text, maxLength = 130) {
+            if (!text) return '';
+            const cleanText = text.replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
+            if (cleanText.length <= maxLength) return cleanText;
+            let truncated = cleanText.slice(0, maxLength);
+            const lastSpace = truncated.lastIndexOf(' ');
+            if (lastSpace > -1) truncated = truncated.slice(0, lastSpace);
+            return truncated + '...';
+        }
+
+        function extractImageUrl(item) {
+            if (item.thumbnail && typeof item.thumbnail === 'string' && item.thumbnail.startsWith('http')) return item.thumbnail;
+            if (item.enclosure && item.enclosure.link && item.enclosure.link.startsWith('http')) return item.enclosure.link;
+            if (item.media && item.media.content && item.media.content.url) return item.media.content.url;
+            
+            if (item.description) {
+                const imgMatch = item.description.match(/<img[^>]+src=["']([^"']+)["']/i);
+                if (imgMatch && imgMatch[1] && imgMatch[1].startsWith('http')) {
+                    return imgMatch[1];
+                }
+            }
+            return null;
+        }
+
+        function getFallbackSvgUri() {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="225" viewBox="0 0 400 225" fill="none">
+                <rect width="400" height="225" fill="#f2f2f7"/>
+                <circle cx="200" cy="95" r="28" fill="#e5e5ea"/>
+                <path d="M190 88 L210 95 L190 102 Z" fill="#a1a1a6"/>
+                <text x="50%" y="155" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#8e8e93" letter-spacing="0.5">KI-NEWS UPDATE</text>
+            </svg>`;
+            return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+        }
+
+        function renderSkeletons() {
+            const container = document.getElementById('news-container');
+            container.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                container.innerHTML += `
+                    <div class="rounded-2xl bg-white border border-slate-200/70 overflow-hidden flex flex-col h-[380px] shadow-sm">
+                        <div class="w-full h-48 skeleton"></div>
+                        <div class="p-5 flex-grow flex flex-col justify-between space-y-3">
+                            <div class="space-y-2">
+                                <div class="h-3 w-1/3 skeleton rounded"></div>
+                                <div class="h-5 w-full skeleton rounded"></div>
+                                <div class="h-5 w-4/5 skeleton rounded"></div>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="h-3 w-full skeleton rounded"></div>
+                                <div class="h-3 w-2/3 skeleton rounded"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function setupSourceFilterButtons() {
+            const filterContainer = document.getElementById('sourceFilters');
+            filterContainer.innerHTML = `
+                <button onclick="setSourceFilter('all')" data-source="all" class="source-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition-all shadow-sm">
+                    Alle Quellen
+                </button>
+            `;
+
+            feedSources.forEach(source => {
+                const btn = document.createElement('button');
+                btn.onclick = () => setSourceFilter(source.name);
+                btn.setAttribute('data-source', source.name);
+                btn.className = 'source-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/80 text-slate-600 hover:text-slate-900 hover:bg-white border border-slate-200/80 transition-all';
+                btn.innerText = source.name;
+                filterContainer.appendChild(btn);
+            });
+        }
+
+        function setSourceFilter(sourceName) {
+            currentFilterSource = sourceName;
+            document.querySelectorAll('.source-filter-btn').forEach(btn => {
+                if (btn.getAttribute('data-source') === sourceName) {
+                    btn.className = 'source-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white shadow-sm transition-all';
+                } else {
+                    btn.className = 'source-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/80 text-slate-600 hover:text-slate-900 hover:bg-white border border-slate-200/80 transition-all';
+                }
+            });
+            filterNews();
+        }
+
+        function renderNewsGrid(items) {
+            const container = document.getElementById('news-container');
+            const countSpan = document.getElementById('articleCount');
+            countSpan.innerText = items.length;
+
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-16 text-center apple-glass rounded-2xl">
+                        <svg class="w-12 h-12 text-slate-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                        <h3 class="text-lg font-semibold text-slate-800">Keine Artikel gefunden</h3>
+                        <p class="text-sm text-slate-500 mt-1">Versuche andere Suchbegriffe oder wähle "Alle Quellen".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const fallbackSvg = getFallbackSvgUri();
+
+            container.innerHTML = items.map((item, index) => {
+                const imgUrl = item.imageUrl || fallbackSvg;
+                const dateStr = item.pubDate ? new Date(item.pubDate).toLocaleString('de-DE', {
+                    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                }) : 'Kürzlich';
+
+                return `
+                    <article class="news-item apple-glass rounded-2xl flex flex-col h-full overflow-hidden group hover:-translate-y-1 transition-all duration-300" style="animation-delay: ${Math.min(index * 0.02, 0.3)}s">
+                        <!-- Image Container -->
+                        <div class="relative w-full h-48 bg-slate-100 overflow-hidden shrink-0">
+                            <img src="${imgUrl}" 
+                                 alt="${item.title ? item.title.replace(/"/g, '&quot;') : ''}"
+                                 loading="lazy"
+                                 onerror="this.onerror=null;this.src='${fallbackSvg}';"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/30 via-transparent to-transparent opacity-60"></div>
+                            
+                            <!-- Source Badge -->
+                            <div class="absolute top-3 left-3">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border backdrop-blur-md shadow-sm ${item.sourceMeta ? item.sourceMeta.color : 'bg-white/90 text-slate-800 border-slate-200'}">
+                                    ${item.sourceName}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Card Content -->
+                        <div class="p-5 flex-grow flex flex-col justify-between bg-white/50">
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2 text-slate-400 text-xs">
+                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    <span class="text-slate-500">${dateStr} Uhr</span>
+                                </div>
+
+                                <h2 class="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
+                                    <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="focus:outline-none">
+                                        ${item.title}
+                                    </a>
+                                </h2>
+
+                                <p class="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                                    ${truncateText(item.description)}
+                                </p>
+                            </div>
+
+                            <!-- Card Footer Action -->
+                            <div class="pt-4 mt-4 border-t border-slate-200/50 flex items-center justify-between">
+                                <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors">
+                                    <span>Weiterlesen</span>
+                                    <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function filterNews() {
+            const query = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+            
+            let filtered = rawNewsItems.filter(item => {
+                const matchesSource = (currentFilterSource === 'all' || item.sourceName === currentFilterSource);
+                const matchesSearch = !query || 
+                    (item.title && item.title.toLowerCase().includes(query)) || 
+                    (item.description && item.description.toLowerCase().includes(query));
+                return matchesSource && matchesSearch;
+            });
+
+            // Sort: Items with images first, then by date descending
+            filtered.sort((a, b) => {
+                const aHasImg = !!a.imageUrl;
+                const bHasImg = !!b.imageUrl;
+                if (aHasImg !== bHasImg) return bHasImg ? 1 : -1;
+                return (new Date(b.pubDate || 0)) - (new Date(a.pubDate || 0));
+            });
+
+            renderNewsGrid(filtered);
+        }
+
+        async function fetchSingleFeed(source) {
+            for (const url of source.urls) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+                try {
+                    const rssApiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}`;
+                    const res = await fetch(rssApiUrl, { signal: controller.signal });
+                    clearTimeout(timeoutId);
+
+                    if (!res.ok) continue;
+                    const data = await res.json();
+
+                    if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
+                        return data.items.map(item => ({
+                            ...item,
+                            sourceName: source.name,
+                            sourceMeta: source,
+                            imageUrl: extractImageUrl(item),
+                            pubDate: item.pubDate || new Date().toISOString()
+                        }));
+                    }
+                } catch (e) {
+                    clearTimeout(timeoutId);
+                }
+            }
+            return [];
+        }
+
+        function mergeAndDeduplicateNews(newItems) {
+            const existingLinks = new Set(rawNewsItems.map(i => i.link));
+            let added = false;
+
+            for (const item of newItems) {
+                if (item.link && !existingLinks.has(item.link)) {
+                    rawNewsItems.push(item);
+                    existingLinks.add(item.link);
+                    added = true;
+                }
+            }
+
+            if (added) {
+                try {
+                    sessionStorage.setItem(CACHE_KEY, JSON.stringify(rawNewsItems.slice(0, 90)));
+                } catch (e) {}
+                filterNews();
+            }
+        }
+
+        async function loadAllFeeds() {
+            const refreshIcon = document.getElementById('refreshIcon');
+            if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+            // Load from cache first for instant rendering
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        rawNewsItems = parsed;
+                        filterNews();
+                    }
+                }
+            } catch (e) {}
+
+            if (rawNewsItems.length === 0) {
+                renderSkeletons();
+            }
+
+            // Fetch all feeds concurrently and progressive stream-in as each finishes
+            const feedPromises = feedSources.map(async (source) => {
+                const items = await fetchSingleFeed(source);
+                if (items.length > 0) {
+                    mergeAndDeduplicateNews(items);
+                }
+            });
+
+            await Promise.allSettled(feedPromises);
+
+            if (refreshIcon) {
+                setTimeout(() => refreshIcon.classList.remove('animate-spin'), 300);
+            }
+
+            if (rawNewsItems.length === 0) {
+                filterNews();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupSourceFilterButtons();
+            loadAllFeeds();
+
+            // Scroll-to-top visibility listener
+            const scrollTopBtn = document.getElementById('scrollTopBtn');
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 300) {
+                    scrollTopBtn.classList.remove('hidden');
+                } else {
+                    scrollTopBtn.classList.add('hidden');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
